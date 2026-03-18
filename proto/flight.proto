@@ -1,0 +1,82 @@
+syntax = "proto3";
+
+package flight;
+
+import "google/protobuf/timestamp.proto";
+
+enum FlightStatus {
+  SCHEDULED = 0;
+  DEPARTED = 1;
+  CANCELLED = 2;
+  COMPLETED = 3;
+}
+
+enum ReservationStatus {
+  ACTIVE = 0;
+  RELEASED = 1;
+  EXPIRED = 2;
+}
+
+message Flight {
+  string id = 1;
+  string flight_number = 2;
+  string airline = 3;
+  string origin = 4;
+  string destination = 5;
+  google.protobuf.Timestamp departure_time = 6;
+  google.protobuf.Timestamp arrival_time = 7;
+  int32 total_seats = 8;
+  int32 available_seats = 9;
+  double price = 10;
+  FlightStatus status = 11;
+}
+
+message SearchFlightsRequest {
+  string origin = 1;
+  string destination = 2;
+  string date = 3;  // YYYY-MM-DD
+}
+
+message SearchFlightsResponse {
+  repeated Flight flights = 1;
+}
+
+message GetFlightRequest {
+  string flight_id = 1;
+}
+
+message GetFlightResponse {
+  Flight flight = 1;
+}
+
+// Error codes: NOT_FOUND (flight not found), RESOURCE_EXHAUSTED (not enough seats)
+message ReserveSeatsRequest {
+  string flight_id = 1;
+  int32 seat_count = 2;
+  string booking_id = 3;
+}
+
+message ReserveSeatsResponse {
+  string reservation_id = 1;
+}
+
+// Error codes: NOT_FOUND (reservation not found)
+message ReleaseReservationRequest {
+  string booking_id = 1;  // FK to bookings in Booking Service
+}
+
+message ReleaseReservationResponse {
+  bool success = 1;
+}
+
+// Error codes used:
+//   NOT_FOUND          - flight or reservation not found
+//   RESOURCE_EXHAUSTED - no available seats
+//   UNAUTHENTICATED    - bad API key
+//   INVALID_ARGUMENT   - bad request parameters
+service FlightService {
+  rpc SearchFlights(SearchFlightsRequest) returns (SearchFlightsResponse);
+  rpc GetFlight(GetFlightRequest) returns (GetFlightResponse);
+  rpc ReserveSeats(ReserveSeatsRequest) returns (ReserveSeatsResponse);
+  rpc ReleaseReservation(ReleaseReservationRequest) returns (ReleaseReservationResponse);
+}
